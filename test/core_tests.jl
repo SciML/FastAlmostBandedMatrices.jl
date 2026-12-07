@@ -77,7 +77,7 @@ using SafeTestsets
         @test start !== nothing
         if start !== nothing
             stop = findnext(line -> startswith(line, "## "), lines, start + 1)
-            section = lines[start:(stop===nothing ? lastindex(lines) : stop-1)]
+            section = lines[start:(stop === nothing ? lastindex(lines) : stop - 1)]
             # Only the first contiguous run of bullets under the heading is the list of
             # reexported names ("  - Building the bands: `BandedMatrix`, ..."); the later
             # bullet list in the same section is the deliberate *exclusions*.
@@ -175,8 +175,8 @@ end
     B, L = bandpart(A), fillpart(A)
 
     F = qr(A)
-    @test F.Q isa LinearAlgebra.QRPackedQ{Float64,<:BandedMatrix}
-    @test F.R isa UpperTriangular{Float64,<:SubArray{Float64,2,<:AlmostBandedMatrix}}
+    @test F.Q isa LinearAlgebra.QRPackedQ{Float64, <:BandedMatrix}
+    @test F.R isa UpperTriangular{Float64, <:SubArray{Float64, 2, <:AlmostBandedMatrix}}
     @test F.Q' * A ≈ F.R
     @test A == Ã
 
@@ -201,7 +201,7 @@ end
     n = 80
     A = AlmostBandedMatrix(BandedMatrix(fill(2.0, n, n), (1, 1)), fill(3.0, 1, n))
     b = randn(n)
-    @test MemoryLayout(UpperTriangular(A)) == TriangularLayout{'U','N',AlmostBandedLayout}()
+    @test MemoryLayout(UpperTriangular(A)) == TriangularLayout{'U', 'N', AlmostBandedLayout}()
     @test_broken UpperTriangular(Matrix(A)) \ b ≈ UpperTriangular(A) \ b
     @test_broken UnitUpperTriangular(Matrix(A)) \ b ≈ UnitUpperTriangular(A) \ b
     @test LowerTriangular(Matrix(A)) \ b ≈ LowerTriangular(A) \ b
@@ -213,7 +213,7 @@ end
     bpad = LA.Vcat(b[1:5], LA.Zeros(n - 5))
     @test ldiv!(UpperTriangular(A), copy(bpad)) ≈ UpperTriangular(Matrix(A)) \ Vector(bpad)
     @test ldiv!(UnitUpperTriangular(A), copy(bpad)) ≈
-          UnitUpperTriangular(Matrix(A)) \ Vector(bpad)
+        UnitUpperTriangular(Matrix(A)) \ Vector(bpad)
     if Base.pkgversion(LA) >= v"2.13"
         @test UpperTriangular(A) \ bpad ≈ UpperTriangular(Matrix(A)) \ Vector(bpad)
         @test UnitUpperTriangular(A) \ bpad ≈ UnitUpperTriangular(Matrix(A)) \ Vector(bpad)
@@ -262,7 +262,7 @@ end
         B[band(0)] .+= 10
         L = zeros(T, 3, n)
         L[:, 1:3] = 10Matrix{T}(I, 3, 3)
-        L[:, (n-2):n] = randn(T, 3, 3)
+        L[:, (n - 2):n] = randn(T, 3, 3)
         A = AlmostBandedMatrix(B, storage(L))
         reference = Matrix(A)
         b = randn(T, m)
@@ -272,7 +272,7 @@ end
             @test U isa Matrix{T}
             @test V isa Matrix{T}
             @test typeof(F) ===
-                  typeof(FastAlmostBandedMatrices.ArrayInterface.qr_instance(A))
+                typeof(FastAlmostBandedMatrices.ArrayInterface.qr_instance(A))
             @test F \ b ≈ reference \ b
             @test Matrix(A) == reference
         end
