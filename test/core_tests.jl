@@ -270,3 +270,32 @@ end
         @test F \ b ≈ reference \ b
     end
 end
+
+# https://github.com/SciML/FastAlmostBandedMatrices.jl/issues/100
+@safetestset "Out-of-place solve with a QR factorization" begin
+    using FastAlmostBandedMatrices, LinearAlgebra
+
+    n = 40
+    for T in (Float32, Float64, ComplexF64), m in (n, n + 8)
+        B = BandedMatrix(rand(T, m, n), (3, 2))
+        B[band(0)] .+= 10
+        A = AlmostBandedMatrix(B, rand(T, 2, n) ./ n)
+        reference = Matrix(A)
+        F = qr(A)
+        CT = Complex{real(T)}
+        for b in (
+                rand(T, m), rand(T, m, 3), view(rand(T, 2m), 1:2:(2m)), collect(1:m),
+                rand(CT, m), rand(CT, m, 3),
+            )
+            b_orig = copy(b)
+            x = F \ b
+            x_ref = reference \ Array{promote_type(T, eltype(b))}(b)
+            @test typeof(x) === typeof(x_ref)
+            @test x ≈ x_ref
+            @test b == b_orig
+        end
+        m == n && @test A \ ones(T, m) ≈ reference \ ones(T, m)
+        @test_throws DimensionMismatch F \ rand(T, m - 1)
+        @test_throws DimensionMismatch F \ rand(CT, m - 1)
+    end
+end
