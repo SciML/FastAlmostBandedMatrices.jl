@@ -196,6 +196,13 @@ end
     @test UnitLowerTriangular(Matrix(A)) \ b ≈ UnitLowerTriangular(A) \ b
 
     LA = FastAlmostBandedMatrices.LazyArrays
+    lazyfill = LA.ApplyArray(*, ones(1, 1), [2.0 1.0 -0.5 1.5])
+    Alazy = AlmostBandedMatrix(
+        BandedMatrix(0 => [2.0, 3.0, 4.0, 5.0], 1 => ones(3)), lazyfill
+    )
+    blazy = [1.0, 2.0, 3.0, 4.0]
+    @test ldiv!(UpperTriangular(Alazy), copy(blazy)) ≈ UpperTriangular(Matrix(Alazy)) \ blazy
+
     # In-place `ldiv!` on `Vcat(v, Zeros)` uses these methods for all LazyArrays
     # 2.x; out-of-place `\` only keeps a padded RHS from LazyArrays 2.13.
     bpad = LA.Vcat(b[1:5], LA.Zeros(n - 5))
