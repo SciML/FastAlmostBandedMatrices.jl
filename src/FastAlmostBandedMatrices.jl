@@ -9,8 +9,9 @@ import ConcreteStructs: @concrete
 import LazyArrays
 import LazyArrays: LazyArray, Mul
 import LinearAlgebra
-import LinearAlgebra: LowerTriangular, NoPivot, SingularException, UnitLowerTriangular,
-    UnitUpperTriangular, UpperTriangular, diagind, lmul!, lu, qr, rank, triu!
+import LinearAlgebra: Factorization, LowerTriangular, NoPivot, SingularException,
+    UnitLowerTriangular, UnitUpperTriangular, UpperTriangular, diagind, lmul!, lu, qr, rank,
+    triu!
 import MatrixFactorizations
 
 # The BandedMatrices.jl surface that FastAlmostBandedMatrices reexports (see the second
@@ -730,6 +731,30 @@ ldiv!(A::QR{T, <:AlmostBandedMatrix}, B::LayoutVector{T}) where {T} =
     _almostbanded_ldiv!(A, B)
 ldiv!(A::QR{T, <:AlmostBandedMatrix}, B::LayoutMatrix{T}) where {T} =
     _almostbanded_ldiv!(A, B)
+
+# `\` is defined here because the generic `QR` methods of MatrixFactorizations v3.2.0 call
+# the internal `LinearAlgebra._zeros`, whose signature changed in Julia 1.14.
+function Base.:\(F::QR{TF, <:AlmostBandedMatrix}, B::AbstractVecOrMat{TB}) where {TF, TB}
+    Base.require_one_based_indexing(B)
+    m, n = size(F)
+    m == size(B, 1) ||
+        throw(DimensionMismatch("Both inputs should have the same number of rows"))
+    S = promote_type(TF, TB)
+    X = copyto!(Array{S}(undef, size(B)), B)
+    ldiv!(Factorization{S}(F), X)
+    m == n && return X
+    return B isa AbstractVector ? X[1:n] : X[1:n, :]
+end
+
+# Real factorization, complex right hand side: solve for the real and imaginary parts
+function Base.:\(
+        F::QR{T, <:AlmostBandedMatrix}, B::VecOrMat{Complex{T}}
+    ) where {T <: Union{Float32, Float64}}
+    k = size(B, 2)
+    X = F \ [real(B) imag(B)]
+    Z = complex.(X[:, 1:k], X[:, (k + 1):(2k)])
+    return B isa AbstractVector ? vec(Z) : Z
+end
 
 # needed for adaptive QR
 function Base.materialize!(M::Lmul{<:QRPackedQLayout{<:AlmostBandedLayout}})
