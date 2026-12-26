@@ -547,7 +547,6 @@ function fillpart(V::SubArray)
             return view(fillpart(parent(V)), start:r, idx2)
         end
     end
-    error("Not Implemented!")
 end
 
 function almostbandedrank(V::SubArray)
