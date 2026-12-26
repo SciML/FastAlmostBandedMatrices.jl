@@ -742,25 +742,11 @@ end
 
 triangularlayout(::Type{Tri}, ::ML) where {Tri, ML <: AlmostBandedLayout} = Tri{ML}()
 
-@inline function __arguments(x::LazyArray, ::AlmostBandedMatrix, ::Val)
-    return LazyArrays.arguments(x)
-end
-@inline function __arguments(x::LazyArray, ::AlmostBandedMatrix, ::Val{false})
-    return LazyArrays.arguments(x)
-end
-@inline function __arguments(x::LazyArray, ::AlmostBandedMatrix, ::Val{true})
-    return LazyArrays.arguments(x)
-end
-@inline __arguments(x::Mul, ::AlmostBandedMatrix, ::Val) = (x.A, x.B)
-@inline __arguments(x::AbstractArray, ::AlmostBandedMatrix, ::Val{false}) = (nothing, x)
-@inline function __arguments(x::AbstractArray, A::AlmostBandedMatrix, ::Val{true})
-    U = similar(A, size(A, 1), size(x, 1))
-    fill!(U, zero(eltype(A)))
-    fill!(U[diagind(U)], one(eltype(A)))
-    return U, x
-end
+@inline __arguments(x::LazyArray) = LazyArrays.arguments(x)
+@inline __arguments(x::Mul) = (x.A, x.B)
+@inline __arguments(x::AbstractArray) = (nothing, x)
 
-@inline __lowrankfillpart(R) = __arguments(fillpart(R), R, Val(false))
+@inline __lowrankfillpart(R) = __arguments(fillpart(R))
 @inline @views function __lowrankfillpart(R::SubArray)
     pR = parent(R)
     pU, pV = __lowrankfillpart(pR)
